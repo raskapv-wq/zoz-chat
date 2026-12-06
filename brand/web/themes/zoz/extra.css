@@ -9,3 +9,10 @@
 .mx_SSOButton img,.mx_SSOButton svg{display:none}
 .mx_Login_submit{background-color:#fff!important;color:#27446E!important;border:1px solid #27446E!important}
 .mx_AuthFooter,.mx_Welcome .mx_AuthFooter,.mx_ServerPicker{display:none!important}
+.mx_WelcomePage_body{display:flex;justify-content:center}
+.mx_WelcomePage_body > div{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 8px 4px}
+.mx_WelcomePage_body img{width:96px!important;height:auto!important;margin-bottom:10px}
+.mx_WelcomePage_body h1{margin:0 0 6px!important;color:#27446E!important;font-size:26px!important}
+.mx_WelcomePage_body p{margin:0 0 22px!important;color:#4A6382!important}
+.mx_WelcomePage_body a[href="#/login"]{display:inline-block;background:#27446E;color:#fff!important;text-decoration:none!important;padding:10px 44px;border-radius:20px;font-weight:600}
+.mx_WelcomePage_body a[href="#/login"]:hover{background:#183147}
