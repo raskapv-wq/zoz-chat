@@ -29,12 +29,58 @@ fs.cpSync(path.join(zoz, "brand", "web"), web, { recursive: true });
 const idx = path.join(web, "index.html");
 let html = fs.readFileSync(idx, "utf8");
 html = html.replace(/<title>[^<]*<\/title>/, "<title>ЗОЗ Чат</title>");
+if (!html.includes("themes/zoz/autologin.js")) {
+    html = html.replace("</head>", '<script src="themes/zoz/autologin.js"></script></head>');
+}
 if (!html.includes("themes/zoz/extra.css")) {
     html = html.replace("</head>", '<link rel="stylesheet" href="themes/zoz/extra.css"></head>');
 }
 fs.writeFileSync(idx, html);
 must(html.includes("themes/zoz/extra.css"), "не удалось подключить extra.css");
 console.log("веб-часть:", web);
+
+// 2а. Русские строки интерфейса: никаких Element/Matrix, переводим то, что осталось по-английски
+const MANUAL = {
+    "No chats yet": "Пока нет чатов",
+    "Get started by messaging someone or by creating a room": "Напишите коллеге или создайте группу",
+    "Get started by messaging someone": "Напишите коллеге",
+    "Start chat": "Начать чат",
+    "New room": "Новая группа",
+};
+function brandStr(v) {
+    return v
+        .replace(/, а не на matrix\.org/g, "")
+        .replace(/matrix\.org/g, "сервер завода")
+        .replace(/Element( Web| Desktop)?/g, "ЗОЗ Чат")
+        .replace(/\bMatrix\b/g, "ЗОЗ Чат");
+}
+function walk(ru, en) {
+    for (const k of Object.keys(en)) {
+        const ev = en[k];
+        if (ev && typeof ev === "object") {
+            if (!ru[k] || typeof ru[k] !== "object") ru[k] = Array.isArray(ev) ? [] : {};
+            walk(ru[k], ev);
+        } else if (typeof ev === "string" && ru[k] === undefined && MANUAL[ev]) {
+            ru[k] = MANUAL[ev];
+        }
+    }
+    for (const k of Object.keys(ru)) {
+        if (typeof ru[k] === "string") ru[k] = brandStr(ru[k]);
+        else if (ru[k] && typeof ru[k] === "object" && !(k in en)) walk(ru[k], {});
+    }
+}
+const i18n = path.join(web, "i18n");
+if (fs.existsSync(i18n)) {
+    const files = fs.readdirSync(i18n);
+    const enF = files.find((f) => /^en_EN.*\.json$/.test(f)) || files.find((f) => /^en.*\.json$/.test(f));
+    const en = enF ? JSON.parse(fs.readFileSync(path.join(i18n, enF), "utf8")) : {};
+    for (const f of files.filter((f) => /^ru.*\.json$/.test(f))) {
+        const ru = JSON.parse(fs.readFileSync(path.join(i18n, f), "utf8"));
+        walk(ru, en);
+        fs.writeFileSync(path.join(i18n, f), JSON.stringify(ru));
+        console.log("русские строки обработаны:", f);
+    }
+}
 
 const asarPath = path.join(ed, "webapp.asar");
 fs.rmSync(asarPath, { force: true });
@@ -58,3 +104,13 @@ if (!eb.includes('executableName: "ZOZChat"')) {
 }
 fs.writeFileSync(ebPath, eb);
 console.log("electron-builder.ts: executableName=ZOZChat");
+
+const emPath = path.join(ed, "src", "electron-main.ts");
+let em = fs.readFileSync(emPath, "utf8");
+const emAnchor = 'app.commandLine.appendSwitch("--enable-usermedia-screen-capturing");';
+must(em.includes(emAnchor), "не найдено место вставки в electron-main.ts");
+if (!em.includes("auth-server-allowlist")) {
+    em = em.replace(emAnchor, emAnchor + '\napp.commandLine.appendSwitch("auth-server-allowlist", "chat.zoz.pvrit.ru,chat.zoz.local"); // PVR: вход по учётке Windows');
+}
+fs.writeFileSync(emPath, em);
+console.log("electron-main.ts: auth-server-allowlist");

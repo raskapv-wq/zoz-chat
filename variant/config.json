@@ -82,5 +82,8 @@
   "element_call": {
     "use_exclusively": false
   },
-  "update_base_url": "https://chat.zoz.pvrit.ru/dist/update/"
+  "update_base_url": "https://chat.zoz.pvrit.ru/dist/update/",
+  "embedded_pages": {
+    "welcome_url": "themes/zoz/welcome.html"
+  }
 }

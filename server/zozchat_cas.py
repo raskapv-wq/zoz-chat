@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 import urllib.parse
+import urllib.request
 import gssapi
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -29,6 +30,9 @@ TICKETS = {}
 LOCK = threading.Lock()
 LOG = "/var/log/zozchat-cas.log"
 KEYTAB = "/root/pvr/chat.keytab"
+SECRET = open("/root/pvr/winlogin.secret").read().strip()
+SYNAPSE_WINLOGIN = "http://127.0.0.1:8008/_synapse/client/pvr/winlogin"
+ALLOWED_ORIGINS = {"vector://vector", "https://chat.zoz.pvrit.ru", "https://chat.zoz.local"}
 
 
 class _Api:  # ZozAuth ждёт api — для поиска он не нужен
@@ -83,6 +87,8 @@ class H(BaseHTTPRequestHandler):
         qs = dict(urllib.parse.parse_qsl(u.query))
         if u.path == "/cas/login":
             return self.login(qs)
+        if u.path == "/cas/token":
+            return self.token()
         if u.path in ("/cas/proxyValidate", "/cas/serviceValidate"):
             return self.validate(qs)
         self._send(404, "not found", "text/plain")
@@ -128,6 +134,53 @@ class H(BaseHTTPRequestHandler):
         log(f"вход без пароля: {p} -> {localpart(sam)}")
         sep = "&" if "?" in service else "?"
         self._send(302, "", loc=service + sep + "ticket=" + urllib.parse.quote(t))
+
+    def _whoami(self):
+        """Билет Windows из Authorization: Negotiate -> (dn, sam, name) | None; None + 401, если билета нет."""
+        a = self.headers.get("Authorization", "")
+        if not a.startswith("Negotiate "):
+            return None, False
+        try:
+            creds = gssapi.Credentials(usage="accept", store={"keytab": KEYTAB})
+            ctx = gssapi.SecurityContext(creds=creds, usage="accept")
+            ctx.step(base64.b64decode(a.split(" ", 1)[1]))
+            p = str(ctx.initiator_name) if ctx.complete else ""
+        except Exception as e:  # noqa: BLE001
+            log(f"Kerberos ошибка: {e}")
+            return None, True
+        sam = principal_to_sam(p)
+        found = None
+        if sam:
+            try:
+                found = AUTH._find(sam)
+            except Exception as e:  # noqa: BLE001
+                log(f"LDAP ошибка: {e}")
+        if not found:
+            log(f"отказ (программа): {p!r}")
+        return found, True
+
+    def token(self):
+        """Для программы «ЗОЗ Чат»: билет Windows -> одноразовый пропуск Matrix (вход без браузера)."""
+        origin = self.headers.get("Origin", "")
+        cors = {"Access-Control-Allow-Credentials": "true", "Vary": "Origin"}
+        if origin in ALLOWED_ORIGINS:
+            cors["Access-Control-Allow-Origin"] = origin
+        found, tried = self._whoami()
+        if not tried:
+            return self._send(401, "{}", "application/json", hdrs=dict(cors, **{"WWW-Authenticate": "Negotiate"}))
+        if not found:
+            return self._send(403, '{"error":"unknown"}', "application/json", hdrs=cors)
+        _, sam, name = found
+        try:
+            req = urllib.request.Request(SYNAPSE_WINLOGIN, method="POST", headers={"Content-Type": "application/json"},
+                                         data=json.dumps({"secret": SECRET, "login": sam, "name": name}).encode())
+            with urllib.request.urlopen(req, timeout=10) as r:
+                tok = json.loads(r.read())["loginToken"]
+        except Exception as e:  # noqa: BLE001
+            log(f"Synapse не выдал пропуск для {sam}: {e}")
+            return self._send(502, '{"error":"synapse"}', "application/json", hdrs=cors)
+        log(f"вход без браузера: {sam} -> {localpart(sam)}")
+        self._send(200, json.dumps({"loginToken": tok}), "application/json", hdrs=cors)
 
     def validate(self, qs):
         if self.headers.get("X-Real-IP", "127.0.0.1") != "127.0.0.1":  # nginx тоже пускает только локальных

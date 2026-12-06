@@ -8,3 +8,4 @@
 .mx_SSOButton::after{content:"Войти по учётке Windows (без пароля)";font-size:15px;color:#fff;font-weight:600}
 .mx_SSOButton img,.mx_SSOButton svg{display:none}
 .mx_Login_submit{background-color:#fff!important;color:#27446E!important;border:1px solid #27446E!important}
+.mx_AuthFooter,.mx_Welcome .mx_AuthFooter,.mx_ServerPicker{display:none!important}

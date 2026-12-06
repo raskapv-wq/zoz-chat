@@ -42,12 +42,38 @@ def clean_login(u: str) -> str:
     return u
 
 
+class WinLogin(object):
+    """2026-12-07: внутренний адрес /_synapse/client/pvr/winlogin — одноразовый пропуск (m.login.token)
+    для сотрудника, которого служба входа (zozchat-cas) уже узнала по билету Windows.
+    Только с общим секретом; nginx снаружи этот адрес не пропускает."""
+
+    def __new__(cls, auth):
+        from synapse.http.server import DirectServeJsonResource
+        from synapse.http.servlet import parse_json_object_from_request
+
+        class _R(DirectServeJsonResource):
+            async def _async_render_POST(self, request):
+                body = parse_json_object_from_request(request)
+                if not auth.c.get("winlogin_secret") or body.get("secret") != auth.c["winlogin_secret"]:
+                    return 403, {"error": "forbidden"}
+                sam = str(body.get("login") or "")
+                if not sam:
+                    return 400, {"error": "no login"}
+                uid = await auth.ensure_user(sam, str(body.get("name") or sam))
+                token = await auth.api.create_login_token(uid, 2 * 60 * 1000)
+                return 200, {"loginToken": token, "user_id": uid}
+
+        return _R()
+
+
 class ZozAuth:
     def __init__(self, config, api):
         self.api = api
         self.c = config
         api.register_password_auth_provider_callbacks(
             auth_checkers={("m.login.password", ("password",)): self.check_pass})
+        if config.get("winlogin_secret"):
+            api.register_web_resource("/_synapse/client/pvr/winlogin", WinLogin(self))
 
     @staticmethod
     def parse_config(config):
@@ -99,8 +125,16 @@ class ZozAuth:
         if not res:
             return None
         sam, name = res
+        return await self.ensure_user(sam, name), None
+
+    async def ensure_user(self, sam, name):
         lp = localpart(sam)
         uid = self.api.get_qualified_user_id(lp)
         if not await self.api.check_user_exists(uid):
             uid = await self.api.register_user(localpart=lp, displayname=name)
-        return uid, None
+        # вход без пароля (CAS) должен попадать в ту же учётку: привязка внешнего ID (если уже есть — не страшно)
+        try:
+            await self.api.record_user_external_id("cas", lp, uid)
+        except Exception:  # noqa: BLE001
+            pass
+        return uid
