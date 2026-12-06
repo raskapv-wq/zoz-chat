@@ -12,6 +12,6 @@ Element Desktop с брендом завода. PVR IT, приватный ре�
 
 ## Выпуск версии
 1. Поднять `VERSION`, дописать `CHANGELOG.md`.
-2. Тег `vX.Y.Z` → сборка → артефакт `zoz-chat-X.Y.Z`.
+2. Пуш в main (изменён VERSION) → сборка → артефакт `zoz-chat-X.Y.Z`.
 3. Файлы `RELEASES`, `*-full.nupkg` выложить на сервер чата в `/var/www/chat/dist/update/win32/x64/`,
    установщик — в `/var/www/chat/dist/`. Установленные программы обновятся сами (проверка раз в час).

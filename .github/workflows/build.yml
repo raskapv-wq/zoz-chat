@@ -1,11 +1,12 @@
 # PVR: сборка «ЗОЗ Чат» для Windows из Element Desktop + бренд завода.
-# Запуск: вручную (Actions → build → Run workflow) или тегом v*. Результат — артефакт
+# Запуск: вручную (Actions → build → Run workflow) или пушем в main (при изменении VERSION/бренда). Результат — артефакт
 # zoz-chat-<версия>: установщик ZOZChat-Setup.exe, MSI и файлы автообновления (RELEASES, *.nupkg).
 name: build
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: ["VERSION", "ELEMENT_DESKTOP_REF", "variant/**", "brand/**", "scripts/**", ".github/workflows/build.yml"]
 
 defaults:
   run:
