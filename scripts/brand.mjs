@@ -44,14 +44,16 @@ console.log("webapp.asar пересобран");
 // 3. electron-builder: латинское имя exe и значок в «Программы и компоненты»
 const ebPath = path.join(ed, "electron-builder.ts");
 let eb = fs.readFileSync(ebPath, "utf8");
-const anchor = "    appId: variant.appId,\n";
-must(eb.includes(anchor), "не найдено место вставки в electron-builder.ts");
+const anchor = /^( *)appId: variant\.appId,(\r?\n)/m;
+const m = eb.match(anchor);
+must(m, "не найдено место вставки в electron-builder.ts");
 if (!eb.includes('executableName: "ZOZChat"')) {
+    const [ind, nl] = [m[1], m[2]];
     eb = eb.replace(
         anchor,
-        anchor +
-            '    executableName: "ZOZChat",\n' +
-            '    squirrelWindows: { iconUrl: "https://chat.zoz.pvrit.ru/dist/zozchat.ico", artifactName: "ZOZChat-Setup-${version}.${ext}" },\n',
+        m[0] +
+            ind + 'executableName: "ZOZChat",' + nl +
+            ind + 'squirrelWindows: { iconUrl: "https://chat.zoz.pvrit.ru/dist/zozchat.ico", artifactName: "ZOZChat-Setup-${version}.${ext}" },' + nl,
     );
 }
 fs.writeFileSync(ebPath, eb);
