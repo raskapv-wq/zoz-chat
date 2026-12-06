@@ -1,0 +1,86 @@
+{
+  "default_server_config": {
+    "m.homeserver": {
+      "base_url": "https://chat.zoz.pvrit.ru",
+      "server_name": "zoz.local"
+    }
+  },
+  "brand": "ЗОЗ Чат",
+  "disable_custom_urls": true,
+  "disable_guests": true,
+  "disable_login_language_selector": true,
+  "disable_3pid_login": true,
+  "default_country_code": "RU",
+  "show_labs_settings": false,
+  "room_directory": {
+    "servers": [
+      "zoz.local"
+    ]
+  },
+  "integrations_ui_url": "",
+  "integrations_rest_url": "",
+  "integrations_widgets_urls": [],
+  "default_theme": "custom-ZOZ",
+  "branding": {
+    "auth_header_logo_url": "themes/zoz/shield.png",
+    "welcome_background_url": "themes/zoz/bg.svg",
+    "auth_footer_links": []
+  },
+  "setting_defaults": {
+    "language": "ru",
+    "UIFeature.registration": false,
+    "UIFeature.passwordReset": false,
+    "UIFeature.deactivate": false,
+    "UIFeature.thirdPartyId": false,
+    "UIFeature.identityServer": false,
+    "UIFeature.Feedback": false,
+    "UIFeature.shareSocial": false,
+    "UIFeature.shareQrCode": false,
+    "UIFeature.advancedSettings": false,
+    "custom_themes": [
+      {
+        "name": "ZOZ",
+        "is_dark": false,
+        "colors": {
+          "accent-color": "#27446E",
+          "primary-color": "#27446E",
+          "warning-color": "#A32D2D",
+          "sidebar-color": "#EEF3F9",
+          "roomlist-background-color": "#F6F8FB",
+          "roomlist-text-color": "#183147",
+          "roomlist-text-secondary-color": "#4A6382",
+          "roomlist-highlights-color": "#DCE6F2",
+          "roomlist-separator-color": "#C9D6E6",
+          "timeline-background-color": "#FFFFFF",
+          "timeline-text-color": "#1B2533",
+          "timeline-text-secondary-color": "#5F6B7A",
+          "timeline-highlights-color": "#EEF3F9",
+          "username-colors": [
+            "#27446E",
+            "#0F6E56",
+            "#993C1D",
+            "#534AB7",
+            "#185FA5",
+            "#3B6D11",
+            "#854F0B",
+            "#993556"
+          ],
+          "avatar-background-colors": [
+            "#27446E",
+            "#185FA5",
+            "#0F6E56"
+          ]
+        }
+      }
+    ],
+    "theme": "custom-ZOZ",
+    "use_system_theme": false
+  },
+  "features": {
+    "feature_custom_themes": true
+  },
+  "element_call": {
+    "use_exclusively": false
+  },
+  "update_base_url": "https://chat.zoz.pvrit.ru/dist/update/"
+}

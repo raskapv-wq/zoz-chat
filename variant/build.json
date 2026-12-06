@@ -1,0 +1,9 @@
+{
+  "appId": "ru.pvrit.zozchat",
+  "name": "zoz-chat",
+  "productName": "ЗОЗ Чат",
+  "description": "ЗОЗ Чат — чат Златоустовского оружейного завода",
+  "protocols": [
+    "ru.zoz.chat"
+  ]
+}

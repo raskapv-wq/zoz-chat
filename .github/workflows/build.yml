@@ -1,0 +1,78 @@
+# PVR: сборка «ЗОЗ Чат» для Windows из Element Desktop + бренд завода.
+# Запуск: вручную (Actions → build → Run workflow) или тегом v*. Результат — артефакт
+# zoz-chat-<версия>: установщик ZOZChat-Setup.exe, MSI и файлы автообновления (RELEASES, *.nupkg).
+name: build
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+defaults:
+  run:
+    shell: powershell
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    steps:
+      - name: Наш репозиторий (бренд, настройки)
+        uses: actions/checkout@v4
+        with:
+          path: zoz
+
+      - name: Версии
+        id: v
+        run: |
+          $ref = (Get-Content zoz/ELEMENT_DESKTOP_REF -Raw).Trim()
+          $ver = (Get-Content zoz/VERSION -Raw).Trim()
+          "ref=$ref" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+          "ver=$ver" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+
+      - name: Исходники Element Desktop
+        uses: actions/checkout@v4
+        with:
+          repository: element-hq/element-desktop
+          ref: ${{ steps.v.outputs.ref }}
+          path: ed
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ed/.node-version
+
+      - name: pnpm
+        working-directory: ed
+        run: |
+          corepack enable
+          pnpm --version
+
+      - name: Зависимости
+        working-directory: ed
+        run: pnpm install --frozen-lockfile
+
+      - name: Веб-часть Element + наш config.json
+        working-directory: ed
+        run: pnpm run fetch --noverify --cfgdir ../zoz/variant
+
+      - name: Бренд ЗОЗ (иконки, оформление, имя exe)
+        run: node zoz/scripts/brand.mjs ed zoz
+
+      - name: Сборка
+        working-directory: ed
+        env:
+          VARIANT_PATH: ../zoz/variant/build.json
+          VERSION: ${{ steps.v.outputs.ver }}
+        run: pnpm run build:64
+
+      - name: Список файлов
+        working-directory: ed
+        run: Get-ChildItem -Recurse dist -Include *.exe,*.msi,*.nupkg,RELEASES | Select-Object FullName,Length | Format-Table -AutoSize | Out-String -Width 300
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zoz-chat-${{ steps.v.outputs.ver }}
+          path: |
+            ed/dist/squirrel-windows/*
+            ed/dist/*.msi
+          if-no-files-found: error
+          retention-days: 30

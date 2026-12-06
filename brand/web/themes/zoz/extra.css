@@ -1,0 +1,10 @@
+.mx_AuthHeader{background:#fff!important}
+.mx_AuthHeaderLogo{display:flex!important;flex-direction:column;align-items:center}
+.mx_AuthHeaderLogo img{width:106px!important;height:auto!important;max-height:none!important}
+.mx_AuthHeaderLogo::after{content:"Златоустовский оружейный завод";display:block;margin-top:12px;text-align:center;font-weight:600;font-size:13px;line-height:1.3;color:#27446E;text-transform:uppercase}
+.mx_Login_submit,.mx_AccessibleButton_kind_primary{background-color:#27446E!important}
+.mx_ServerPicker{display:none!important}
+.mx_SSOButton{background:#27446E!important;border-color:#27446E!important;font-size:0!important;height:40px}
+.mx_SSOButton::after{content:"Войти по учётке Windows (без пароля)";font-size:15px;color:#fff;font-weight:600}
+.mx_SSOButton img,.mx_SSOButton svg{display:none}
+.mx_Login_submit{background-color:#fff!important;color:#27446E!important;border:1px solid #27446E!important}
