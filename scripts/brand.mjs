@@ -131,7 +131,7 @@ patch("electron-main.ts", [
         "if (!global.appQuitting /* PVR:close */)"],
     // Alt+F4 / Ctrl+Q — только спрятать окно
     ["keys", /if \(!exitShortcutPressed \|\| !global\.mainWindow\) return;/,
-        "$&\n        event.preventDefault(); global.mainWindow.hide(); return; // PVR:keys"],
+        "$&\n        if (process.platform !== \"darwin\") { event.preventDefault(); global.mainWindow.hide(); return; } // PVR:keys"],
 ]);
 patch("tray.ts", [
     ["trayquit", /\{\s*label: _t\("action\|quit"\),\s*click: function \(\): void \{\s*app\.quit\(\);\s*\},\s*\},/,
