@@ -129,6 +129,9 @@ patch("electron-main.ts", [
     // крестик — всегда прятать к часам (выход только при выключении ПК / обновлении)
     ["close", /if \(!global\.appQuitting && \(tray\.hasTray\(\) \|\| process\.platform === "darwin"\)\)/,
         "if (!global.appQuitting /* PVR:close */)"],
+    // «Свернуть» — тоже к часам; при показе из трея — развернуть обратно
+    ["minimize", /global\.mainWindow\.on\("closed", \(\) => \{/,
+        'global.mainWindow.on("minimize", () => { global.mainWindow?.hide(); }); // PVR:minimize\n    global.mainWindow.on("show", () => { if (global.mainWindow?.isMinimized()) global.mainWindow.restore(); });\n    $&'],
     // Alt+F4 / Ctrl+Q — только спрятать окно
     ["keys", /if \(!exitShortcutPressed \|\| !global\.mainWindow\) return;/,
         "$&\n        if (process.platform !== \"darwin\") { event.preventDefault(); global.mainWindow.hide(); return; } // PVR:keys"],
