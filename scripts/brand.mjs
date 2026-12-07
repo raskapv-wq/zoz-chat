@@ -105,12 +105,42 @@ if (!eb.includes('executableName: "ZOZChat"')) {
 fs.writeFileSync(ebPath, eb);
 console.log("electron-builder.ts: executableName=ZOZChat");
 
-const emPath = path.join(ed, "src", "electron-main.ts");
-let em = fs.readFileSync(emPath, "utf8");
-const emAnchor = 'app.commandLine.appendSwitch("--enable-usermedia-screen-capturing");';
-must(em.includes(emAnchor), "не найдено место вставки в electron-main.ts");
-if (!em.includes("auth-server-allowlist")) {
-    em = em.replace(emAnchor, emAnchor + '\napp.commandLine.appendSwitch("auth-server-allowlist", "chat.zoz.pvrit.ru,chat.zoz.local"); // PVR: вход по учётке Windows');
+// --- PVR: правки главного процесса (CRLF-безопасно: переводы строк в шаблонах — \r?\n)
+function patch(file, pairs) {
+    const fp = path.join(ed, "src", file);
+    let src = fs.readFileSync(fp, "utf8");
+    for (const [name, re, rep] of pairs) {
+        if (src.includes("PVR:" + name)) continue;
+        must(re.test(src), `${file}: не найдено место для «${name}»`);
+        src = src.replace(re, rep);
+    }
+    fs.writeFileSync(fp, src);
+    console.log(`${file}: ${pairs.map((p) => p[0]).join(", ")}`);
 }
-fs.writeFileSync(emPath, em);
-console.log("electron-main.ts: auth-server-allowlist");
+const HOSTS = "chat.zoz.pvrit.ru,chat.zoz.local";
+patch("electron-main.ts", [
+    // вход по учётке Windows: Electron понимает только auth-server-whitelist (+ API сессии ниже)
+    ["auth", /app\.commandLine\.appendSwitch\("--enable-usermedia-screen-capturing"\);/,
+        `$&\napp.commandLine.appendSwitch("auth-server-whitelist", "${HOSTS}"); // PVR:auth\napp.commandLine.appendSwitch("auth-negotiate-delegate-whitelist", "${HOSTS}");`],
+    ["ntlm", /setupMediaAuth\(global\.mainWindow\);/,
+        `session.defaultSession.allowNTLMCredentialsForDomains("${HOSTS}"); // PVR:ntlm\n    $&`],
+    // значок у часов — всегда
+    ["tray", /if \(store\.get\("minimizeToTray"\)\) tray\.create/, "if (true /* PVR:tray */) tray.create"],
+    // крестик — всегда прятать к часам (выход только при выключении ПК / обновлении)
+    ["close", /if \(!global\.appQuitting && \(tray\.hasTray\(\) \|\| process\.platform === "darwin"\)\)/,
+        "if (!global.appQuitting /* PVR:close */)"],
+    // Alt+F4 / Ctrl+Q — только спрятать окно
+    ["keys", /if \(!exitShortcutPressed \|\| !global\.mainWindow\) return;/,
+        "$&\n        event.preventDefault(); global.mainWindow.hide(); return; // PVR:keys"],
+]);
+patch("tray.ts", [
+    ["trayquit", /\{\s*label: _t\("action\|quit"\),\s*click: function \(\): void \{\s*app\.quit\(\);\s*\},\s*\},/,
+        '{ label: _t("action|quit"), visible: false, enabled: false }, // PVR:trayquit'],
+]);
+patch("vectormenu.ts", [
+    ["menuquit", /role: "quit",(\s*)label: _t\("action\|quit"\),/g, 'visible: false, enabled: false,$1label: _t("action|quit"), // PVR:menuquit'],
+]);
+patch("settings.ts", [
+    // настройку «сворачивать в трей» выключить нельзя
+    ["notraydestroy", /tray\.destroy\(\);/, "/* PVR:notraydestroy */"],
+]);
