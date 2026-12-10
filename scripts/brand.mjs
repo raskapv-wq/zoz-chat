@@ -29,6 +29,9 @@ fs.cpSync(path.join(zoz, "brand", "web"), web, { recursive: true });
 const idx = path.join(web, "index.html");
 let html = fs.readFileSync(idx, "utf8");
 html = html.replace(/<title>[^<]*<\/title>/, "<title>ЗОЗ Чат</title>");
+if (!html.includes("themes/zoz/notify.js")) {
+    html = html.replace("</head>", '<script src="themes/zoz/notify.js"></script></head>');
+}
 if (!html.includes("themes/zoz/autologin.js")) {
     html = html.replace("</head>", '<script src="themes/zoz/autologin.js"></script></head>');
 }
@@ -37,6 +40,7 @@ if (!html.includes("themes/zoz/extra.css")) {
 }
 fs.writeFileSync(idx, html);
 must(html.includes("themes/zoz/extra.css"), "не удалось подключить extra.css");
+must(html.includes("themes/zoz/notify.js"), "не удалось подключить notify.js");
 console.log("веб-часть:", web);
 
 // 2а. Русские строки интерфейса: никаких Element/Matrix, переводим то, что осталось по-английски
